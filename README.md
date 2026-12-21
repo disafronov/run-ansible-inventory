@@ -44,5 +44,22 @@ jobs:
           directory: ${{ matrix.directory }}
           ssh-private-key: ${{ secrets.ANSIBLE_SSH_PRIVATE_KEY }}
           sops-age-private-key: ${{ secrets.ANSIBLE_SOPS_AGE_KEY }}
-          pipx-dependencies: ${{ vars.PIPX_DEPENDENCIES }} # optional
 ```
+
+### Python environment
+
+By default, the action uses Python 3.15 and installs
+the latest compatible stable version of Ansible Core.
+
+These defaults can be overridden using optional files
+in the repository root:
+
+| File | Purpose |
+| --- | --- |
+| `.python-version` | Python version |
+| `requirements.txt` | Python dependencies, including Ansible |
+
+If `requirements.txt` is provided, it must include
+either `ansible` or `ansible-core`.
+
+Python package caching is enabled automatically.
