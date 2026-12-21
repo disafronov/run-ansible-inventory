@@ -10,9 +10,6 @@ inputs:
   sops-age-private-key:
     description: "Ansible SOPS Age private key"
     required: true
-  pipx-dependencies:
-    description: "Ansible dependencies to be injected with pipx"
-    required: false
 runs:
   using: "composite"
   steps:
@@ -36,14 +33,42 @@ runs:
           version: v4.45.1
           download-compressed: true
 
-      - name: Install pipx dependencies (if any)
-        if: ${{ inputs.pipx-dependencies != '' }}
+      - name: Prepare Python environment configuration
+        id: python
         shell: bash
         env:
-          PIPX_DEPENDENCIES: ${{ inputs.pipx-dependencies }}
+          DEFAULT_PYTHON_VERSION: "3.15"
+          DEFAULT_ANSIBLE_REQUIREMENT: "ansible-core"
         run: |
-          read -r -a dependencies <<< "$PIPX_DEPENDENCIES"
-          pipx inject --global ansible-core "${dependencies[@]}"
+          if [[ -f .python-version ]]; then
+            echo "version-file=.python-version" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$DEFAULT_PYTHON_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ -f requirements.txt ]]; then
+            requirements=requirements.txt
+          else
+            requirements="$(mktemp "$RUNNER_TEMP/ansible-requirements.XXXXXX.txt")"
+            printf '%s\n' "$DEFAULT_ANSIBLE_REQUIREMENT" > "$requirements"
+          fi
+
+          echo "requirements=$requirements" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+          python-version-file: ${{ steps.python.outputs.version-file }}
+          cache: pip
+          cache-dependency-path: ${{ steps.python.outputs.requirements }}
+
+      - name: Install Ansible
+        shell: bash
+        env:
+          REQUIREMENTS: ${{ steps.python.outputs.requirements }}
+        run: |
+          python -m pip install --upgrade -r "$REQUIREMENTS"
 
       - name: Download custom requirements (if any)
         shell: bash
