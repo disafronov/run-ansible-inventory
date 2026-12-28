@@ -56,7 +56,7 @@ runs:
           echo "requirements=$requirements" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ steps.python.outputs.version }}
           python-version-file: ${{ steps.python.outputs.version-file }}
